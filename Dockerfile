@@ -3,12 +3,13 @@ FROM python:3.10-slim
 WORKDIR /app
 
 # Install dependencies
-COPY requirements-phase2.txt .
-RUN pip install --no-cache-dir -r requirements-phase2.txt
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application files
 COPY crypto_seal.py .
 COPY evidence_service.py .
+COPY static/ ./static/
 
 # Create directories for data persistence
 RUN mkdir -p /app/data/manifests
@@ -21,4 +22,4 @@ ENV MANIFEST_STORAGE=/app/data/manifests
 EXPOSE 5000
 
 # Run service
-CMD ["python", "evidence_service.py"]
+CMD ["gunicorn", "evidence_service:app", "--bind", "0.0.0.0:5000"]

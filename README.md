@@ -1,133 +1,264 @@
-# Cryptographic Evidence Sealing Tool
+# ⚖️ Evidence Sealing Service
 
-Production-grade command-line tool for detached evidence sealing and verification using post-quantum cryptography.
+> Post-quantum cryptographic document authentication system with modern web interface
 
-## Features
+[![Python](https://img.shields.io/badge/Python-3.10-blue.svg)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-3.0-green.svg)](https://flask.palletsprojects.com/)
+[![ML-DSA](https://img.shields.io/badge/Crypto-ML--DSA--65-red.svg)](https://csrc.nist.gov/Projects/post-quantum-cryptography)
 
-- **Post-Quantum Security**: Uses ML-DSA (Dilithium3) for digital signatures
-- **Cryptographic Hash**: SHA3-256 for document integrity
-- **Detached Signatures**: Does not modify original documents
-- **Deterministic Output**: Stable JSON manifest format
-- **Production-Ready**: Proper error handling and validation
+## 🚀 Live Demo
 
-## Requirements
+**[Try it live →](https://your-app.onrender.com)** *(Update after deployment)*
 
-- Python 3.8 or higher
-- pqcrypto library
+![Evidence Sealing Service](https://via.placeholder.com/800x400/1a2332/d4af37?text=Evidence+Sealing+Service)
 
-## Installation
+## ✨ Features
+
+- 🔐 **Post-Quantum Secure** - ML-DSA-65 (NIST-standardized) cryptographic signatures
+- 🔍 **Instant Tamper Detection** - Detects any modification, even a single byte
+- 📋 **Append-Only Ledger** - Immutable hash chain for complete audit trail
+- 🕐 **External Timestamps** - RFC-3161 timestamp anchoring
+- ✅ **Four-Layer Verification** - Document integrity, signature, ledger, timestamp
+- ⚡ **Production Ready** - Enterprise-grade architecture with modern UI
+
+## 🎯 Use Cases
+
+| Industry | Application |
+|----------|-------------|
+| ⚖️ Legal | Contracts, agreements, court evidence |
+| 💼 Finance | Audit reports, financial statements |
+| 🔬 Research | Papers, patents, prior art |
+| 📜 Compliance | Regulatory filings, records |
+| 🏛️ Government | Public records, official documents |
+| 🎓 Education | Diplomas, certificates, transcripts |
+
+## 🏗️ Architecture
+
+```
+evidence-sealing-service/
+├── crypto_seal.py          # Phase-1: Cryptographic core
+├── evidence_service.py     # Phase-2: REST API + Ledger
+├── static/
+│   ├── intro.html         # Landing page
+│   └── index.html         # Application UI
+├── docs/                  # Documentation
+├── tests/                 # Test suite
+├── examples/              # Sample files
+├── requirements.txt       # Dependencies
+├── Dockerfile            # Container config
+└── Procfile              # Deployment config
+```
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+- Python 3.10+
+- pip
+
+### Installation
 
 ```bash
+# Clone repository
+git clone https://github.com/YOUR_USERNAME/evidence-sealing-service.git
+cd evidence-sealing-service
+
+# Install dependencies
 pip install -r requirements.txt
+
+# Run service
+python evidence_service.py
 ```
 
-## Usage
+Visit: **http://localhost:5000**
 
-### Seal a Document
-
-Create a detached signature manifest for any file:
+### Docker
 
 ```bash
-python crypto_seal.py seal <input_file> <output_manifest.json>
+# Build and run
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop
+docker-compose down
 ```
 
-Example:
-```bash
-python crypto_seal.py seal document.pdf evidence.json
-```
+## 📡 API Usage
 
-This will:
-1. Compute SHA3-256 hash of the document
-2. Generate or load ML-DSA keypair (saved to `keypair.bin`)
-3. Sign the document hash
-4. Output a JSON manifest with signature and metadata
-
-### Verify a Document
-
-Verify a document against its manifest:
+### Seal Document
 
 ```bash
-python crypto_seal.py verify <input_file> <manifest.json>
+curl -X POST http://localhost:5000/seal \
+  -F "document=@contract.pdf"
 ```
 
-Example:
-```bash
-python crypto_seal.py verify document.pdf evidence.json
-```
-
-This will:
-1. Re-compute the document hash
-2. Compare with the hash in the manifest
-3. Verify the ML-DSA signature
-4. Output PASS or FAIL result
-
-## Manifest Format
-
-The output manifest is a human-readable JSON file:
-
+**Response:**
 ```json
 {
-  "algorithm": {
-    "hash": "SHA3-256",
-    "signature": "ML-DSA-65"
-  },
-  "document": {
-    "hash": "base64-encoded-hash"
-  },
-  "signature": {
-    "public_key_id": "hex-encoded-key-identifier",
-    "value": "base64-encoded-signature"
-  },
-  "timestamp": {
-    "type": "local-system-time",
-    "value": "2026-02-08T12:34:56.789012+00:00"
+  "status": "success",
+  "evidence_id": "abc123...",
+  "manifest": {
+    "algorithm": {
+      "hash": "SHA3-256",
+      "signature": "ML-DSA-65"
+    },
+    "document": {
+      "hash": "..."
+    },
+    "signature": {
+      "value": "..."
+    }
   }
 }
 ```
 
-## Key Management
+### Verify Document
 
-- Keypair is automatically generated on first use
-- Stored in `keypair.bin` (keep this file secure!)
-- Same keypair is reused for all subsequent operations
-- Public key identifier is included in manifests for verification
+```bash
+curl -X POST http://localhost:5000/verify \
+  -F "document=@contract.pdf" \
+  -F "manifest=@evidence.json"
+```
 
-## Security Properties
+**Response:**
+```json
+{
+  "status": "verified",
+  "checks": {
+    "document_integrity": true,
+    "signature_valid": true,
+    "ledger_inclusion": true,
+    "timestamp_valid": true
+  }
+}
+```
 
-- **Detached signatures**: Original documents remain unmodified
-- **Post-quantum secure**: ML-DSA resists quantum computer attacks
-- **Collision-resistant hashing**: SHA3-256 provides 256-bit security
-- **Deterministic output**: Same input produces same manifest (given same key and timestamp)
-- **No network dependencies**: Fully offline operation
-- **No external services**: All cryptography performed locally
+See [API Documentation](docs/API_EXAMPLES.md) for more examples.
 
-## Error Handling
+## 🔒 Security
 
-The tool fails safely with clear error messages:
-- Missing files
-- Invalid manifests
-- Signature verification failures
-- Hash mismatches
-- Key mismatches
+### Cryptographic Algorithms
 
-Exit codes:
-- `0`: Success
-- `1`: Error or verification failure
+| Component | Algorithm | Standard |
+|-----------|-----------|----------|
+| Hash | SHA3-256 | FIPS 202 |
+| Signature | ML-DSA-65 | NIST PQC |
+| Ledger | Hash Chain | Custom |
+| Timestamp | RFC-3161 | IETF |
 
-## Cryptographic Algorithms
+### Security Properties
 
-- **Hash**: SHA3-256 (FIPS 202)
-- **Signature**: ML-DSA-65 (Dilithium3, NIST PQC standard)
-- **Key Size**: 1952 bytes (public), 4000 bytes (secret)
-- **Signature Size**: ~3293 bytes
+- ✅ Post-quantum resistant (secure against quantum computers)
+- ✅ Collision-resistant hashing (256-bit security)
+- ✅ Detached signatures (documents never modified)
+- ✅ Deterministic verification (reproducible results)
+- ✅ Complete audit trail (immutable ledger)
 
-## Limitations
+## 🛠️ Tech Stack
 
-- Does not embed signatures into PDFs
-- Does not support RSA, ECDSA, or classical algorithms
-- No GUI, database, or network features
-- Single keypair per working directory
+**Backend:**
+- Python 3.10
+- Flask (Web framework)
+- pqcrypto (Post-quantum cryptography)
+- SQLite (Database)
 
-## Testing
+**Frontend:**
+- HTML5, CSS3
+- Vanilla JavaScript
+- Modern animations & interactions
 
-See `test_demo.py` for example usage and test cases.
+**Deployment:**
+- Docker & Docker Compose
+- Gunicorn (WSGI server)
+- Render/Railway/Fly.io ready
+
+## 📚 Documentation
+
+- [API Examples](docs/API_EXAMPLES.md) - Complete API reference
+- [Architecture](docs/ARCHITECTURE.md) - System design
+- [Deployment](docs/DEPLOYMENT.md) - Production deployment guide
+- [Ledger Schema](docs/LEDGER_SCHEMA.md) - Hash chain structure
+- [Demo Guide](docs/DEMO_GUIDE.md) - Recording demos
+- [LinkedIn Templates](docs/LINKEDIN_POST_TEMPLATES.md) - Social media posts
+
+## � Testing
+
+```bash
+# Run tests
+python tests/test_service.py
+
+# Test seal operation
+python crypto_seal.py seal examples/sample_document.pdf test_evidence.json
+
+# Test verify operation
+python crypto_seal.py verify examples/sample_document.pdf test_evidence.json
+```
+
+## � Deployment
+
+### Quick Deploy (Render.com)
+
+1. Fork this repository
+2. Go to [Render.com](https://render.com)
+3. Create new Web Service
+4. Connect your repository
+5. Deploy automatically
+
+See [Deployment Guide](docs/DEPLOY_NOW.md) for detailed instructions.
+
+### Environment Variables
+
+```bash
+PORT=5000                                    # Server port
+DATABASE_PATH=evidence.db                    # Database file
+MANIFEST_STORAGE=manifests                   # Manifest directory
+TSA_URL=http://timestamp.digicert.com       # Timestamp authority
+```
+
+## 🤝 Contributing
+
+Contributions welcome! Please:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing`)
+3. Commit changes (`git commit -m 'Add amazing feature'`)
+4. Push to branch (`git push origin feature/amazing`)
+5. Open a Pull Request
+
+## � License
+
+MIT License - see [LICENSE](LICENSE) file for details
+
+## 👤 Author
+
+**Your Name**
+
+- 🌐 Website: [yourwebsite.com](https://yourwebsite.com)
+- 💼 LinkedIn: [Your Profile](https://linkedin.com/in/yourprofile)
+- 🐙 GitHub: [@yourusername](https://github.com/yourusername)
+
+## 🙏 Acknowledgments
+
+- NIST for ML-DSA (Dilithium) standardization
+- pqcrypto library maintainers
+- Flask and Python communities
+- Open source contributors
+
+## 📊 Project Phases
+
+- ✅ **Phase 1**: Cryptographic Core (ML-DSA, SHA3-256, Detached Signatures)
+- ✅ **Phase 2**: Evidence Service (REST API, Ledger, Timestamps)
+- ✅ **Phase 3**: Web Interface (Modern UI, Animations, Responsive)
+- 🚀 **Phase 4**: Production Deployment (In Progress)
+
+## 🌟 Star History
+
+If you find this project useful, please consider giving it a star! ⭐
+
+---
+
+**Built with post-quantum cryptography for long-term security** 🔐
+
+*Protecting your documents today and in the quantum future*
