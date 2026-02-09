@@ -1,0 +1,17 @@
+{
+  "algorithm": {
+    "hash": "SHA3-256",
+    "signature": "ML-DSA-65"
+  },
+  "document": {
+    "hash": "xJ8VqKqN5zF3h8YvGxKJN2pQrS4tU5vW6xY7zA8bB9c="
+  },
+  "signature": {
+    "public_key_id": "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6a7b8c9d0e1f2",
+    "value": "VGhpcyBpcyBhbiBleGFtcGxlIGJhc2U2NC1lbmNvZGVkIE1MLURTQSBzaWduYXR1cmUuIEluIHByYWN0aWNlLCB0aGlzIHdvdWxkIGJlIGFwcHJveGltYXRlbHkgMzI5MyBieXRlcyBvZiBiaW5hcnkgZGF0YSBlbmNvZGVkIGFzIGJhc2U2NC4gVGhlIGFjdHVhbCBzaWduYXR1cmUgaXMgZ2VuZXJhdGVkIGJ5IHRoZSBNTC1EU0EgKERpbGl0aGl1bTMpIGFsZ29yaXRobSBhbmQgY292ZXJzIHRoZSBTSEEzLTI1NiBoYXNoIG9mIHRoZSBkb2N1bWVudC4="
+  },
+  "timestamp": {
+    "type": "local-system-time",
+    "value": "2026-02-08T12:34:56.789012+00:00"
+  }
+}

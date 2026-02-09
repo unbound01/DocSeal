@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  evidence-service:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data:/app/data
+      - ./keypair.bin:/app/keypair.bin
+    environment:
+      - DATABASE_PATH=/app/data/evidence.db
+      - TSA_URL=https://freetsa.org/tsr
+    restart: unless-stopped

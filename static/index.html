@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evidence Sealing Service</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: linear-gradient(135deg, #1a2332 0%, #2c3e50 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        /* Subtle legal pattern background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                repeating-linear-gradient(90deg, rgba(212, 175, 55, 0.03) 0px, transparent 1px, transparent 40px),
+                repeating-linear-gradient(0deg, rgba(212, 175, 55, 0.03) 0px, transparent 1px, transparent 40px);
+            pointer-events: none;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .container { 
+            max-width: 900px; 
+            margin: 0 auto; 
+            position: relative;
+            z-index: 1;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+        
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        h1 { 
+            font-size: 3rem; 
+            margin-bottom: 15px;
+            font-weight: 400;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            letter-spacing: 2px;
+            color: #d4af37;
+        }
+        
+        .subtitle { 
+            font-size: 1.2rem; 
+            opacity: 0.95;
+            font-weight: 300;
+            letter-spacing: 1px;
+            color: #e8e8e8;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            animation: fadeIn 1s ease-out 0.2s both;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .tab-button {
+            flex: 1;
+            padding: 18px;
+            background: rgba(212, 175, 55, 0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(212, 175, 55, 0.3);
+            color: #d4af37;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            font-family: 'Georgia', serif;
+            letter-spacing: 0.5px;
+        }
+        
+        .tab-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .tab-button:hover::before {
+            left: 100%;
+        }
+        
+        .tab-button:hover { 
+            background: rgba(212, 175, 55, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(212, 175, 55, 0.3);
+        }
+        
+        .tab-button.active { 
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #d4af37;
+            border-color: #d4af37;
+            box-shadow: 0 8px 30px rgba(212, 175, 55, 0.2);
+        }
+        
+        .tab-content { 
+            display: none;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .tab-content.active { display: block; }
+        
+        .card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            border-radius: 8px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+            transition: transform 0.3s ease;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.4);
+        }
+        
+        h2 { 
+            color: #1a2332; 
+            margin-bottom: 15px;
+            font-size: 2rem;
+            font-weight: 400;
+            font-family: 'Georgia', serif;
+            border-bottom: 2px solid #d4af37;
+            padding-bottom: 10px;
+        }
+        
+        .description { 
+            color: #555; 
+            margin-bottom: 30px; 
+            line-height: 1.8;
+            font-size: 1.05rem;
+            font-family: 'Georgia', serif;
+        }
+        
+        .form-group { 
+            margin-bottom: 25px;
+            position: relative;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #1a2332;
+            font-size: 1rem;
+            font-family: 'Georgia', serif;
+        }
+        
+        input[type="file"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #d4af37;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: #fafafa;
+            font-family: 'Georgia', serif;
+        }
+        
+        input[type="file"]:hover {
+            border-color: #b8941e;
+            background: white;
+            box-shadow: 0 2px 10px rgba(212, 175, 55, 0.2);
+        }
+        
+        input[type="file"]:focus {
+            outline: none;
+            border-color: #d4af37;
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            font-family: 'Georgia', serif;
+            letter-spacing: 1px;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #1a2332 0%, #2c3e50 100%);
+            color: #d4af37;
+            box-shadow: 0 4px 15px rgba(26, 35, 50, 0.4);
+            border: 2px solid #d4af37;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(26, 35, 50, 0.5);
+            background: linear-gradient(135deg, #2c3e50 0%, #1a2332 100%);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(-1px);
+        }
+        
+        .btn-primary:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 30px;
+            border-radius: 15px;
+            display: none;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        .result.success {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border: 2px solid #2e7d32;
+        }
+        
+        .result.error {
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            border: 2px solid #c62828;
+        }
+        
+        .result-title {
+            font-size: 1.8rem;
+            font-weight: 400;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Georgia', serif;
+        }
+        
+        .result.success .result-title { color: #1b5e20; }
+        .result.error .result-title { color: #b71c1c; }
+        
+        .result-message {
+            font-size: 1.05rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .evidence-id {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .evidence-id-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .evidence-id-value {
+            font-family: 'Courier New', monospace;
+            font-size: 1.05rem;
+            color: #333;
+            word-break: break-all;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .timestamp-info {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .timestamp-label {
+            font-weight: 600;
+            color: #666;
+        }
+        
+        .timestamp-value {
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .btn-download {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #1a2332 0%, #2c3e50 100%);
+            color: #d4af37;
+            border: 2px solid #d4af37;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(26, 35, 50, 0.3);
+            font-family: 'Georgia', serif;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn-download:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(26, 35, 50, 0.4);
+            background: linear-gradient(135deg, #2c3e50 0%, #1a2332 100%);
+        }
+        
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.5s ease-out backwards;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .check-item:nth-child(1) { animation-delay: 0.1s; }
+        .check-item:nth-child(2) { animation-delay: 0.2s; }
+        .check-item:nth-child(3) { animation-delay: 0.3s; }
+        .check-item:nth-child(4) { animation-delay: 0.4s; }
+        
+        .check-item.pass { 
+            background: white;
+            border: 2px solid #2e7d32;
+        }
+        
+        .check-item.fail { 
+            background: white;
+            border: 2px solid #c62828;
+        }
+        
+        .check-icon {
+            font-size: 1.5rem;
+            min-width: 30px;
+        }
+        
+        .check-label { 
+            flex: 1; 
+            font-weight: 600;
+            font-size: 1.05rem;
+            font-family: 'Georgia', serif;
+        }
+        
+        .check-status { 
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        
+        .check-item.pass .check-status { color: #2e7d32; }
+        .check-item.fail .check-status { color: #c62828; }
+        
+        footer {
+            text-align: center;
+            color: #d4af37;
+            margin-top: 40px;
+            opacity: 0.9;
+            font-size: 0.95rem;
+            animation: fadeIn 1s ease-out 0.5s both;
+            font-family: 'Georgia', serif;
+        }
+        
+        footer p {
+            margin: 8px 0;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 { font-size: 2.2rem; }
+            .card { padding: 25px; }
+            .tabs { flex-direction: column; }
+            .tab-button { padding: 15px; }
+        }
+        
+        /* Success animation */
+        @keyframes successPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .result.success {
+            animation: slideIn 0.5s ease-out, successPulse 2s ease-in-out 0.5s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚖️ Evidence Sealing Service</h1>
+            <p class="subtitle">Secure Legal Document Authentication</p>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-button active" onclick="showTab('seal')">📄 Seal Document</button>
+            <button class="tab-button" onclick="showTab('verify')">✓ Verify Document</button>
+        </nav>
+
+        <!-- Seal Tab -->
+        <div id="seal-tab" class="tab-content active">
+            <div class="card">
+                <h2>Seal a Document</h2>
+                <p class="description">
+                    Upload a document to create a tamper-proof evidence record. You'll receive a unique evidence ID and downloadable manifest file.
+                </p>
+
+                <form onsubmit="sealDocument(event)">
+                    <div class="form-group">
+                        <label for="seal-file">📎 Choose Document</label>
+                        <input type="file" id="seal-file" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="seal-button">
+                        🔒 Seal Document
+                    </button>
+                </form>
+
+                <div id="seal-result" class="result"></div>
+            </div>
+        </div>
+
+        <!-- Verify Tab -->
+        <div id="verify-tab" class="tab-content">
+            <div class="card">
+                <h2>Verify a Document</h2>
+                <p class="description">
+                    Upload your document and its evidence manifest to verify authenticity and integrity.
+                </p>
+
+                <form onsubmit="verifyDocument(event)">
+                    <div class="form-group">
+                        <label for="verify-file">📄 Choose Document</label>
+                        <input type="file" id="verify-file" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="verify-manifest">📋 Choose Evidence Manifest (.json)</label>
+                        <input type="file" id="verify-manifest" accept=".json" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="verify-button">
+                        ✓ Verify Document
+                    </button>
+                </form>
+
+                <div id="verify-result" class="result"></div>
+            </div>
+        </div>
+
+        <footer>
+            <p>⚖️ All cryptographic operations are performed securely on the server</p>
+            <p>Documents are processed with the highest standards of legal integrity</p>
+        </footer>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5000';
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+            
+            document.getElementById('seal-result').style.display = 'none';
+            document.getElementById('verify-result').style.display = 'none';
+        }
+
+        async function sealDocument(event) {
+            event.preventDefault();
+            
+            const fileInput = document.getElementById('seal-file');
+            const button = document.getElementById('seal-button');
+            const resultDiv = document.getElementById('seal-result');
+            
+            if (!fileInput.files[0]) {
+                showError(resultDiv, 'Please select a document.');
+                return;
+            }
+            
+            button.disabled = true;
+            button.innerHTML = '<div class="loading"></div> Sealing document...';
+            resultDiv.style.display = 'none';
+            
+            try {
+                const formData = new FormData();
+                formData.append('file', fileInput.files[0]);
+                formData.append('name', fileInput.files[0].name);
+                
+                const response = await fetch(API_BASE_URL + '/seal', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) throw new Error('Seal failed');
+                
+                const result = await response.json();
+                showSealSuccess(resultDiv, result, fileInput.files[0].name);
+                
+            } catch (error) {
+                showError(resultDiv, 'Unable to seal document. Please try again or contact support.');
+            } finally {
+                button.disabled = false;
+                button.innerHTML = '🔒 Seal Document';
+            }
+        }
+
+        function showSealSuccess(resultDiv, data, fileName) {
+            const timestamp = new Date(data.timestamp_anchor.timestamp).toLocaleString();
+            
+            resultDiv.className = 'result success';
+            resultDiv.innerHTML = `
+                <div class="result-title">
+                    <span>✅</span>
+                    <span>Document Sealed Successfully</span>
+                </div>
+                <div class="result-message">
+                    Your document has been sealed with a tamper-proof evidence record. Save the evidence ID and download the manifest file for future verification.
+                </div>
+                
+                <div class="evidence-id">
+                    <div class="evidence-id-label">Evidence ID</div>
+                    <div class="evidence-id-value">${data.manifest_id}</div>
+                </div>
+                
+                <div class="timestamp-info">
+                    <span class="timestamp-label">🕐 Sealed on</span>
+                    <span class="timestamp-value">${timestamp}</span>
+                </div>
+                
+                <button class="btn-download" onclick="downloadManifest('${data.manifest_id}', '${fileName}')">
+                    📥 Download Evidence Manifest
+                </button>
+            `;
+            resultDiv.style.display = 'block';
+        }
+
+        async function downloadManifest(manifestId, fileName) {
+            try {
+                const response = await fetch(API_BASE_URL + '/manifest/' + manifestId);
+                const manifest = await response.json();
+                manifest.manifest_id = manifestId;
+                
+                const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'evidence-' + fileName + '.json';
+                a.click();
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                alert('Failed to download manifest. Please try again.');
+            }
+        }
+
+        async function verifyDocument(event) {
+            event.preventDefault();
+            
+            const fileInput = document.getElementById('verify-file');
+            const manifestInput = document.getElementById('verify-manifest');
+            const button = document.getElementById('verify-button');
+            const resultDiv = document.getElementById('verify-result');
+            
+            if (!fileInput.files[0] || !manifestInput.files[0]) {
+                showError(resultDiv, 'Please select both the document and evidence manifest.');
+                return;
+            }
+            
+            button.disabled = true;
+            button.innerHTML = '<div class="loading"></div> Verifying document...';
+            resultDiv.style.display = 'none';
+            
+            try {
+                const manifestText = await manifestInput.files[0].text();
+                const manifest = JSON.parse(manifestText);
+                const manifestId = manifest.manifest_id;
+                
+                if (!manifestId) {
+                    throw new Error('Invalid manifest file');
+                }
+                
+                const formData = new FormData();
+                formData.append('file', fileInput.files[0]);
+                formData.append('manifest_id', manifestId);
+                
+                const response = await fetch(API_BASE_URL + '/verify', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) throw new Error('Verification failed');
+                
+                const result = await response.json();
+                showVerifyResult(resultDiv, result, manifest);
+                
+            } catch (error) {
+                showError(resultDiv, 'Unable to verify document. Please ensure you have the correct files.');
+            } finally {
+                button.disabled = false;
+                button.innerHTML = '✓ Verify Document';
+            }
+        }
+
+        function showVerifyResult(resultDiv, result, manifest) {
+            const isValid = result.status === 'PASS';
+            const timestamp = manifest.timestamp?.external_anchor?.timestamp || manifest.timestamp?.value;
+            const time = timestamp ? new Date(timestamp).toLocaleString() : 'Unknown';
+            
+            if (isValid) {
+                resultDiv.className = 'result success';
+                resultDiv.innerHTML = `
+                    <div class="result-title">
+                        <span>✅</span>
+                        <span>Document Verified</span>
+                    </div>
+                    <div class="result-message">
+                        This document is authentic and has not been tampered with. All verification checks passed successfully.
+                    </div>
+                    
+                    <div class="check-item pass">
+                        <span class="check-icon">✔</span>
+                        <span class="check-label">Document Integrity</span>
+                        <span class="check-status">Verified</span>
+                    </div>
+                    <div class="check-item pass">
+                        <span class="check-icon">✔</span>
+                        <span class="check-label">Signature Valid</span>
+                        <span class="check-status">Confirmed</span>
+                    </div>
+                    <div class="check-item pass">
+                        <span class="check-icon">✔</span>
+                        <span class="check-label">Evidence Record Found</span>
+                        <span class="check-status">Verified</span>
+                    </div>
+                    <div class="check-item pass">
+                        <span class="check-icon">✔</span>
+                        <span class="check-label">Timestamp Anchored</span>
+                        <span class="check-status">Confirmed</span>
+                    </div>
+                    
+                    <div class="timestamp-info">
+                        <span class="timestamp-label">🕐 Originally sealed on</span>
+                        <span class="timestamp-value">${time}</span>
+                    </div>
+                `;
+            } else {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `
+                    <div class="result-title">
+                        <span>❌</span>
+                        <span>Verification Failed</span>
+                    </div>
+                    <div class="result-message">
+                        The document does not match the evidence record. It may have been modified or you may have the wrong file.
+                    </div>
+                `;
+            }
+            
+            resultDiv.style.display = 'block';
+        }
+
+        function showError(resultDiv, message) {
+            resultDiv.className = 'result error';
+            resultDiv.innerHTML = `
+                <div class="result-title">
+                    <span>⚠️</span>
+                    <span>Error</span>
+                </div>
+                <div class="result-message">${message}</div>
+            `;
+            resultDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
