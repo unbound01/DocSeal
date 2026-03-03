@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: docseal
+    env: python
+    buildCommand: |
+      apt-get update
+      apt-get install -y build-essential
+      pip install --upgrade pip
+      pip install -r requirements.txt
+    startCommand: gunicorn evidence_service:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.12
